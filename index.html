@@ -1,0 +1,73 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>DINO features vs diffraction physics</title><style>
+body{font-family:system-ui,-apple-system,Segoe UI,sans-serif;margin:0;color:#1b1f24;background:#fafbfc}
+header{padding:10px 18px;background:#fff;border-bottom:1px solid #d8dee4}
+header h1{font-size:18px;margin:0 0 4px}
+header p{margin:2px 0;font-size:13px;color:#57606a;max-width:1100px}
+nav a{margin-right:14px;font-size:13px}
+.controls{padding:8px 18px;background:#fff;border-bottom:1px solid #d8dee4;display:flex;flex-wrap:wrap;gap:14px;
+ align-items:center;font-size:13px}
+.controls label{display:flex;gap:6px;align-items:center}
+select,input[type=range]{font-size:13px}
+.wrap{display:flex;gap:12px;padding:12px 18px;align-items:flex-start}
+#plot{flex:1;min-width:0;height:720px;background:#fff;border:1px solid #d8dee4}
+.side{width:300px;flex:none;background:#fff;border:1px solid #d8dee4;padding:10px;font-size:13px}
+.side canvas,.side img{display:block;image-rendering:pixelated;border:1px solid #d8dee4;background:#000}
+.side h3{font-size:13px;margin:10px 0 4px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin-top:8px}
+.kv b{font-weight:600;color:#57606a}
+table{border-collapse:collapse;font-size:13px;background:#fff}
+th,td{border:1px solid #d8dee4;padding:4px 9px;text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{background:#f3f5f7}
+.swatch{display:inline-block;width:12px;height:12px;border:1px solid #0003;vertical-align:-1px;margin-right:5px}
+.note{font-size:12px;color:#57606a}
+main{padding:14px 18px;max-width:1150px}
+main h2{font-size:16px;margin:22px 0 6px}
+main p,main li{font-size:14px;line-height:1.45}
+</style></head><body><header><h1>DINO features vs diffraction physics</h1><p>DINOv3 patch-token features of 4D-STEM diffraction frames: reduction, clustering and physical meaning.</p><nav><a href="index.html">Summary</a><a href="frames.html">Frames</a><a href="patches.html">Patches</a><a href="overlay.html">Cluster overlay</a></nav></header><main>
+<h2>What this is</h2>
+<p>Patch tokens of the pretrained DINOv3 ViT-S/16 (<code>timm vit_small_patch16_dinov3.lvd1689m (pretrained, not fine-tuned)</code>) for 2500 simulated 4D-STEM
+diffraction frames, reduced with PCA, clustered with k-means and compared with what is physically in each frame.
+PCA and k-means were fitted on 1800 frames of 24 crystals and applied unchanged to the
+700 frames of 10 held-out crystals. Scores below are for the held-out crystals unless stated.</p>
+<ul>
+<li><a href="overlay.html">Cluster overlay</a>: each patch of a frame coloured by its token's cluster.</li>
+<li><a href="patches.html">Patches</a>: UMAP of 40,000 patch tokens; hover shows the patch in its frame.</li>
+<li><a href="frames.html">Frames</a>: UMAP of all frames; hover shows the frame.</li>
+</ul>
+<h2>How to read the scores</h2>
+<ul>
+<li><b>R2</b> and <b>eta2</b>: share of the variance of a quantity that is recovered, 0 to 1. R2 comes from the 15
+nearest neighbours in the full feature space; eta2 from cluster membership alone.</li>
+<li><b>AMI</b>: agreement between clusters and a label, 0 for chance and 1 for identical.</li>
+<li><b>Balanced accuracy</b>: 0.5 is chance.</li>
+<li><b>offset row / col</b>: where the Bragg centre sits inside its 16 x 16 patch, for patches with exactly one centre.</li>
+</ul>
+<h2>Patch level: what can be read from one token</h2>
+<p>Nearest-neighbour read-out from 60,000 tokens of training crystals to 20,000 tokens of
+held-out crystals (5,237 of them hold exactly one centre).
+77.5% of held-out patches hold at least one Bragg centre.</p>
+<table><tr><th>Features</th><th>has centre (balanced acc.)</th><th>n centres (R2)</th><th>offset row (R2)</th><th>offset col (R2)</th><th>intensity (R2)</th><th>radius (R2)</th><th>angle (acc.)</th></tr><tr><td>DINO block 2</td><td>0.515</td><td>0.223</td><td>-0.081</td><td>-0.042</td><td>0.972</td><td>0.926</td><td>0.827</td></tr><tr><td>raw pixels</td><td>0.505</td><td>0.047</td><td>-0.059</td><td>-0.056</td><td>0.996</td><td>0.336</td><td>0.464</td></tr><tr><td>position only</td><td>0.538</td><td>0.234</td><td>-0.115</td><td>-0.109</td><td>0.393</td><td>1.000</td><td>0.331</td></tr></table>
+<h2>Patch level: the strongest centres only</h2><p>Most labelled centres come from the simulated potential and are faint in the measured frame. This repeats the read-out for the strongest 10% of each frame's centres. 11.1% of held-out patches hold one, and 1,377 test tokens hold exactly one (the offset columns).</p><table><tr><th>Features</th><th>has strong centre (balanced acc.)</th><th>n strong centres (R2)</th><th>offset row (R2)</th><th>offset col (R2)</th></tr><tr><td>DINO block 2</td><td>0.796</td><td>0.498</td><td>0.066</td><td>0.168</td></tr><tr><td>DINO block 11</td><td>0.783</td><td>0.529</td><td>-0.055</td><td>0.103</td></tr><tr><td>raw pixels</td><td>0.624</td><td>0.245</td><td>0.143</td><td>0.156</td></tr><tr><td>position only</td><td>0.799</td><td>0.183</td><td>-0.374</td><td>-0.230</td></tr></table>
+<h2>Patch level: what the clusters follow</h2>
+<p>The last column is the share of held-out tokens whose cluster equals the most common cluster at the same patch
+position. A value near 1 means the clusters are mostly a map of position.</p>
+<table><tr><th>Features</th><th>k</th><th>eta2 n centres</th><th>eta2 intensity</th><th>eta2 radius</th><th>AMI centres 0/1/2/3+</th><th>AMI angle</th><th>same cluster as most common at that position</th></tr><tr><td>DINO block 2</td><td>5</td><td>0.103</td><td>0.685</td><td>0.467</td><td>0.030</td><td>0.078</td><td>0.670</td></tr><tr><td>DINO block 2</td><td>12</td><td>0.117</td><td>0.791</td><td>0.532</td><td>0.027</td><td>0.065</td><td>0.601</td></tr><tr><td>DINO block 2</td><td>20</td><td>0.127</td><td>0.838</td><td>0.555</td><td>0.027</td><td>0.071</td><td>0.483</td></tr><tr><td>raw pixels</td><td>5</td><td>0.071</td><td>0.934</td><td>0.333</td><td>0.022</td><td>0.184</td><td>0.545</td></tr><tr><td>raw pixels</td><td>12</td><td>0.079</td><td>0.976</td><td>0.362</td><td>0.020</td><td>0.163</td><td>0.360</td></tr><tr><td>raw pixels</td><td>20</td><td>0.081</td><td>0.979</td><td>0.366</td><td>0.019</td><td>0.147</td><td>0.311</td></tr><tr><td>position only</td><td>5</td><td>0.102</td><td>0.278</td><td>0.472</td><td>0.025</td><td>-0.000</td><td>1.000</td></tr><tr><td>position only</td><td>12</td><td>0.162</td><td>0.345</td><td>0.659</td><td>0.042</td><td>-0.000</td><td>1.000</td></tr><tr><td>position only</td><td>20</td><td>0.212</td><td>0.384</td><td>0.815</td><td>0.054</td><td>-0.000</td><td>1.000</td></tr></table>
+<h2>Patch level: by transformer block</h2>
+<table><tr><th>Block</th><th>has centre (balanced acc.)</th><th>n centres (R2)</th><th>offset row (R2)</th><th>offset col (R2)</th><th>intensity (R2)</th><th>radius (R2)</th><th>angle (acc.)</th><th>eta2 n centres (k=12)</th><th>position (k=12)</th></tr><tr><td>block 2</td><td>0.515</td><td>0.223</td><td>-0.081</td><td>-0.042</td><td>0.972</td><td>0.926</td><td>0.827</td><td>0.117</td><td>0.601</td></tr><tr><td>block 5</td><td>0.539</td><td>0.268</td><td>-0.079</td><td>-0.049</td><td>0.959</td><td>0.939</td><td>0.840</td><td>0.125</td><td>0.689</td></tr><tr><td>block 8</td><td>0.539</td><td>0.286</td><td>-0.090</td><td>-0.057</td><td>0.910</td><td>0.959</td><td>0.809</td><td>0.159</td><td>0.811</td></tr><tr><td>block 11</td><td>0.547</td><td>0.366</td><td>-0.099</td><td>-0.092</td><td>0.879</td><td>0.939</td><td>0.935</td><td>0.099</td><td>0.357</td></tr></table>
+<h2>Frame level</h2>
+<p>Chance for the two "same crystal" columns is 0.029 (1 in 34).</p>
+<table><tr><th>Features</th><th>nearest frame is same crystal</th><th>nearest frame at another angle is same crystal</th><th>angle from neighbours (held-out)</th><th>thickness from neighbours, R2 (held-out)</th><th>clusters vs crystal, AMI (k=12)</th><th>clusters vs angle, AMI (k=12)</th><th>clusters vs thickness, eta2 (k=12)</th></tr><tr><td>mean block-2 token</td><td>0.772</td><td>0.034</td><td>0.973</td><td>0.909</td><td>0.097</td><td>0.449</td><td>0.561</td></tr><tr><td>CLS token</td><td>0.991</td><td>0.221</td><td>0.957</td><td>0.850</td><td>0.172</td><td>0.463</td><td>0.637</td></tr><tr><td>raw pixels (16x16 pooled)</td><td>0.922</td><td>0.088</td><td>0.901</td><td>0.369</td><td>0.147</td><td>0.519</td><td>0.229</td></tr></table>
+<p class="note">Settings: seed 0; held-out specimen indices [2, 4, 10, 11, 19, 23, 25, 26, 32, 33]; PCA 50
+dimensions for patches and 20 for frames; UMAP neighbours [15, 50]. Full numbers:
+<code>outputs/analysis/metrics.json</code>.</p>
+</main><script>
+const CLUSTER_COLORS=['#e6194b','#3cb44b','#4363d8','#f58231','#911eb4','#42d4f4','#f032e6','#bfef45','#fabed4',
+ '#469990','#dcbeff','#9a6324','#ffe119','#800000','#aaffc3','#808000','#ffd8b1','#000075','#a9a9a9','#000000',
+ '#7f7fff','#ff7f7f','#7fff7f','#bf5fff'];
+function manyColors(n){const out=[];for(let i=0;i<n;i++){const h=Math.round(360*i/n);const l=i%2?42:62;const s=i%3?78:55;
+ out.push(`hsl(${h},${s}%,${l}%)`);}return out;}
+function pad(n,w){return String(n).padStart(w,'0');}
+function imgPath(frame){return 'img/'+pad(frame,5)+'.jpg';}
+function byId(id){return document.getElementById(id);}
+</script></body></html>
