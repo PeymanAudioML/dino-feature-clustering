@@ -28,12 +28,13 @@ main p,main li{font-size:14px;line-height:1.45}
 <div class="controls">
  <label>UMAP neighbours <select id="nb"></select></label>
  <label>Colour by <select id="color"></select></label>
- <span class="note">Each point is one 16 x 16 pixel patch token. Hover to see where it sits in its frame.</span>
+ <span class="note">Each point is one 16 x 16 pixel patch. Hover to see where it sits in its frame. Click a point to see the patches next to it in the map.</span>
 </div>
 <div class="wrap"><div id="plot"></div>
  <div class="side"><h3 style="margin-top:0">Frame, patch outlined</h3><canvas id="frame" width="256" height="256" style="width:280px;height:280px"></canvas>
   <h3>The patch, enlarged</h3><canvas id="zoom" width="160" height="160"></canvas>
   <div class="kv" id="info"><b>Hover a point</b><span></span></div></div></div>
+<div id="gallery" style="padding:0 18px 18px"><span class="note">Click a point: its 8 nearest patches in this map appear here.</span></div>
 <script src="../plotly.min.js"></script><script src="data/patches.js"></script><script>
 const CLUSTER_COLORS=['#e6194b','#3cb44b','#4363d8','#f58231','#911eb4','#42d4f4','#f032e6','#bfef45','#fabed4',
  '#469990','#dcbeff','#9a6324','#ffe119','#800000','#aaffc3','#808000','#ffd8b1','#000075','#a9a9a9','#000000',
@@ -81,7 +82,20 @@ function draw(){
   hovermode:'closest',legend:{font:{size:11},itemsizing:'constant'},
   title:{text:D.n+' patch tokens drawn at random from all frames',font:{size:13}}};
  Plotly.react('plot',traces,layout,{responsive:true,displaylogo:false}).then(()=>{
-  if(!window.__hooked){window.__hooked=true;byId('plot').on('plotly_hover',ev=>show(ev.points[0].customdata));}});
+  if(!window.__hooked){window.__hooked=true;byId('plot').on('plotly_hover',ev=>show(ev.points[0].customdata));
+   byId('plot').on('plotly_click',ev=>neighbours(ev.points[0].customdata));}});
+}
+function neighbours(i){
+ const xy=D['umap_n'+byId('nb').value];const d=new Array(D.n);
+ for(let j=0;j<D.n;j++)d[j]=[(xy[0][j]-xy[0][i])**2+(xy[1][j]-xy[1][i])**2,j];
+ d.sort((a,b)=>a[0]-b[0]);const list=d.slice(0,9).map(e=>e[1]);
+ byId('gallery').innerHTML='<div class="note" style="margin-bottom:6px">The clicked patch (yellow) and its 8 nearest patches in this map, each enlarged.</div>'+
+  '<div style="display:flex;gap:8px;flex-wrap:wrap">'+list.map((j,n)=>{const f=D.frame[j];
+  return '<div style="width:136px;font-size:11px"><canvas class="nb" id="nb'+n+'" width="128" height="128" style="display:block;border:4px solid '+
+   (n===0?'#e6b800':'#c9d1d9')+';background:#000;image-rendering:pixelated"></canvas><div>'+D.specimenNames[D.specimen[f]]+' · '+D.alpha[f]+' mrad · '+
+   D.thickness[f]+' Å<br>row '+D.row[j]+', col '+D.col[j]+' · centres '+D.centres[j]+' · intensity '+D.intensity[j]+'</div></div>';}).join('')+'</div>';
+ list.forEach((j,n)=>{const img=new Image();img.onload=()=>{const cv=byId('nb'+n);if(!cv)return;const c=cv.getContext('2d');
+  c.imageSmoothingEnabled=false;c.drawImage(img,D.col[j]*16,D.row[j]*16,16,16,0,0,128,128);cv.dataset.drawn='1';};img.src=imgPath(D.frame[j]);});
 }
 let wanted=-1;
 function show(i){

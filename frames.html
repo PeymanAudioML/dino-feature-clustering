@@ -30,11 +30,12 @@ main p,main li{font-size:14px;line-height:1.45}
  <label>Frames <select id="subset"></select></label>
  <label>UMAP neighbours <select id="nb"></select></label>
  <label>Colour by <select id="color"></select></label>
- <span class="note">Hover a point to see its diffraction frame. Click legend entries to hide or isolate groups.</span>
+ <span class="note">Hover a point to see its diffraction frame. Click a point to see the frames next to it in the map.</span>
 </div>
 <div class="wrap"><div id="plot"></div>
  <div class="side"><img id="thumb" width="280" height="280" alt="">
   <div class="kv" id="info"><b>Hover a point</b><span></span></div></div></div>
+<div id="gallery" style="padding:0 18px 18px"><span class="note">Click a point: its 8 nearest frames in this map appear here.</span></div>
 <script src="plotly.min.js"></script><script src="data/frames.js"></script><script>
 const CLUSTER_COLORS=['#e6194b','#3cb44b','#4363d8','#f58231','#911eb4','#42d4f4','#f032e6','#bfef45','#fabed4',
  '#469990','#dcbeff','#9a6324','#ffe119','#800000','#aaffc3','#808000','#ffd8b1','#000075','#a9a9a9','#000000',
@@ -61,6 +62,7 @@ function describe(f){return {specimen:D.specimenNames[D.specimen[f]]+(D.heldOut[
 function draw(){
  const view=D.views[byId('set').value+'|'+byId('subset').value];
  const xy=view['umap_n'+byId('nb').value];const rows=view.rows;const c=byId('color').value;
+ current={xy:xy,rows:rows};
  const text=rows.map(f=>{const d=describe(f);return d.specimen+' \u00b7 '+d.angle+' \u00b7 '+d.thickness;});
  let traces=[];
  const base={type:'scattergl',mode:'markers',hovertemplate:'%{text}<extra></extra>'};
@@ -85,7 +87,20 @@ function draw(){
  const layout={margin:{l:40,r:10,t:30,b:40},xaxis:{title:{text:'UMAP 1'},zeroline:false},yaxis:{title:{text:'UMAP 2'},zeroline:false},
   hovermode:'closest',legend:{font:{size:11}},title:{text:rows.length+' frames \u00b7 '+byId('set').value+' \u00b7 '+byId('subset').value,font:{size:13}}};
  Plotly.react('plot',traces,layout,{responsive:true,displaylogo:false}).then(()=>{
-  if(!window.__hooked){window.__hooked=true;byId('plot').on('plotly_hover',ev=>show(ev.points[0].customdata));}});
+  if(!window.__hooked){window.__hooked=true;byId('plot').on('plotly_hover',ev=>show(ev.points[0].customdata));
+   byId('plot').on('plotly_click',ev=>neighbours(ev.points[0].customdata));}});
+}
+let current=null;
+function neighbours(f){
+ const xy=current.xy,rows=current.rows,i=rows.indexOf(f);if(i<0)return;
+ const d=rows.map((g,j)=>[(xy[0][j]-xy[0][i])**2+(xy[1][j]-xy[1][i])**2,g]);d.sort((a,b)=>a[0]-b[0]);
+ const list=d.slice(0,9).map(e=>e[1]);
+ const same=list.slice(1).filter(g=>D.specimen[g]===D.specimen[f]).length;
+ byId('gallery').innerHTML='<div class="note" style="margin-bottom:6px">The clicked frame (yellow) and its 8 nearest frames in this map. '+
+  'Green border: same crystal ('+same+' of 8).</div><div style="display:flex;gap:8px;flex-wrap:wrap">'+list.map((g,j)=>{const dd=describe(g);
+  const border=j===0?'#e6b800':(D.specimen[g]===D.specimen[f]?'#3cb44b':'#c9d1d9');
+  return '<div style="width:136px;font-size:11px"><img class="nb" src="'+imgPath(g)+'" width="128" height="128" style="display:block;border:4px solid '+border+
+   ';background:#000"><div>'+dd.specimen+'<br>'+dd.angle+' · '+dd.thickness+'</div></div>';}).join('')+'</div>';
 }
 function show(f){byId('thumb').src=imgPath(f);const d=describe(f);
  byId('info').innerHTML='<b>frame</b><span>'+f+'</span><b>specimen</b><span>'+d.specimen+'</span><b>angle</b><span>'+d.angle+
