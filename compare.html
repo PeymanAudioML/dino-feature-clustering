@@ -1,0 +1,116 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Which representation explains the physics</title><style>
+body{font-family:system-ui,-apple-system,Segoe UI,sans-serif;margin:0;color:#1b1f24;background:#fafbfc}
+header{padding:10px 18px;background:#fff;border-bottom:1px solid #d8dee4}
+header h1{font-size:18px;margin:0 0 4px}
+header p{margin:2px 0;font-size:13px;color:#57606a;max-width:1100px}
+nav a{margin-right:14px;font-size:13px}
+.controls{padding:8px 18px;background:#fff;border-bottom:1px solid #d8dee4;display:flex;flex-wrap:wrap;gap:14px;
+ align-items:center;font-size:13px}
+.controls label{display:flex;gap:6px;align-items:center}
+select,input[type=range]{font-size:13px}
+.wrap{display:flex;gap:12px;padding:12px 18px;align-items:flex-start}
+#plot{flex:1;min-width:0;height:720px;background:#fff;border:1px solid #d8dee4}
+.side{width:300px;flex:none;background:#fff;border:1px solid #d8dee4;padding:10px;font-size:13px}
+.side canvas,.side img{display:block;image-rendering:pixelated;border:1px solid #d8dee4;background:#000}
+.side h3{font-size:13px;margin:10px 0 4px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin-top:8px}
+.kv b{font-weight:600;color:#57606a}
+table{border-collapse:collapse;font-size:13px;background:#fff}
+th,td{border:1px solid #d8dee4;padding:4px 9px;text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{background:#f3f5f7}
+.swatch{display:inline-block;width:12px;height:12px;border:1px solid #0003;vertical-align:-1px;margin-right:5px}
+.note{font-size:12px;color:#57606a}
+main{padding:14px 18px;max-width:1150px}
+main h2{font-size:16px;margin:22px 0 6px}
+main p,main li{font-size:14px;line-height:1.45}
+</style></head><body><header><h1>Which representation explains the physics</h1><p>How much of each physical quantity three representations of the same patches explain. Top: scores on held-out crystals. Bottom: one frame, a physical quantity as a map over its 256 patches, and the cluster of each patch under each representation; a representation explains a quantity well when its cluster map follows the quantity's map. The physics-aligned representation is a supervised reduction fitted on the training crystals; crystals marked &quot;held out&quot; were not used to fit anything.</p><nav><a href="index.html">Summary</a><a href="frames.html">Frames</a><a href="patches.html">Patches</a><a href="overlay.html">Cluster overlay</a><a href="compare.html">Compare representations</a></nav></header>
+<div class="controls">
+ <label>Score <select id="metric"><option value="eta2">share explained by 12 clusters</option>
+  <option value="r2">linear read-out (R2)</option></select></label>
+ <span class="note">Held-out crystals, mean of three crystal splits. Click a legend entry to show or hide a representation.</span>
+</div>
+<div style="padding:12px 18px 0"><div id="bars" style="height:440px;background:#fff;border:1px solid #d8dee4"></div></div>
+<div class="controls" style="margin-top:12px;border-top:1px solid #d8dee4">
+ <label>Crystal <select id="specimen"></select></label>
+ <label>Angle <select id="angle"></select></label>
+ <label>Thickness <input type="range" id="depth" min="0" max="24" value="12" style="width:200px"><span id="depthText"></span></label>
+ <label>Physical quantity <select id="quantity"></select></label>
+ <label>Overlay <input type="range" id="opacity" min="0" max="100" value="55" style="width:100px"></label>
+ <span class="note" id="frameinfo"></span>
+</div>
+<div class="wrap" style="flex-wrap:wrap" id="panels"></div>
+<div class="kv" id="info" style="padding:0 18px 18px;font-size:13px"><b>Hover a patch</b><span></span></div>
+<script src="plotly.min.js"></script><script src="data/compare_meta.js"></script><script>
+const CLUSTER_COLORS=['#e6194b','#3cb44b','#4363d8','#f58231','#911eb4','#42d4f4','#f032e6','#bfef45','#fabed4',
+ '#469990','#dcbeff','#9a6324','#ffe119','#800000','#aaffc3','#808000','#ffd8b1','#000075','#a9a9a9','#000000',
+ '#7f7fff','#ff7f7f','#7fff7f','#bf5fff'];
+function manyColors(n){const out=[];for(let i=0;i<n;i++){const h=Math.round(360*i/n);const l=i%2?42:62;const s=i%3?78:55;
+ out.push(`hsl(${h},${s}%,${l}%)`);}return out;}
+function pad(n,w){return String(n).padStart(w,'0');}
+function imgPath(frame){return 'img/'+pad(frame,5)+'.jpg';}
+function byId(id){return document.getElementById(id);}
+
+const C=window.COMPARE;const cache={},loading={};let image=null;
+window.__COMPARE_DATA=(i,d)=>{cache[i]=d;if(i===currentFile())render();};
+function fill(id,items){const s=byId(id);s.innerHTML='';items.forEach(([v,t])=>{const o=document.createElement('option');
+ o.value=v;o.textContent=t;s.appendChild(o);});}
+function bars(){const m=byId('metric').value;
+ const traces=C.bars.reps.map(r=>({type:'bar',name:r.label,x:C.bars.targets,y:r[m],visible:r.main?true:'legendonly',
+  marker:{color:r.color},hovertemplate:'%{x}<br>'+r.label+': %{y:.3f}<extra></extra>'}));
+ Plotly.react('bars',traces,{barmode:'group',margin:{l:55,r:10,t:10,b:150},
+  yaxis:{title:{text:m==='eta2'?'share of variance explained by 12 clusters':'linear read-out R2'},range:m==='eta2'?[0,1]:[-0.2,1.02]},
+  xaxis:{tickangle:-30},legend:{orientation:'h',y:-0.5,font:{size:11}}},{responsive:true,displaylogo:false});}
+const STOPS=[[68,1,84],[59,82,139],[33,145,140],[94,201,98],[253,231,37]];
+function viridis(v){const x=Math.min(0.9999,Math.max(0,v))*4,i=Math.floor(x),f=x-i,a=STOPS[i],b=STOPS[i+1];
+ return 'rgb('+a.map((c,j)=>Math.round(c+f*(b[j]-c))).join(',')+')';}
+const PANELS=[['frame','Diffraction frame (log scale)']].concat([['quantity','']]).concat(C.reps.map(r=>[r.key,r.label]));
+byId('panels').innerHTML=PANELS.map(([k,t])=>'<div><div class="note" style="margin-bottom:4px;max-width:300px;min-height:30px" id="cap_'+k+'">'+t+
+ '</div><canvas id="cv_'+k+'" width="256" height="256" style="width:300px;height:300px;border:1px solid #d8dee4;background:#000;image-rendering:pixelated;cursor:crosshair"></canvas>'+
+ '<div style="font-size:13px;margin-top:4px;max-width:300px;min-height:34px" id="sub_'+k+'"></div></div>').join('');
+fill('specimen',C.specimenNames.map((n,i)=>[i,n+(C.heldOutSpecimens.includes(i)?' (held out)':'')]));
+fill('quantity',C.quantities.map(q=>[q.key,q.label]));byId('quantity').value='disk overlap';
+byId('specimen').value=C.heldOutSpecimens[0];
+function anglesOf(s){return C.files.map((f,i)=>[f,i]).filter(([f])=>f.specimen==s).sort((a,b)=>a[0].alpha-b[0].alpha);}
+function setAngles(){const keep=byId('angle').selectedOptions[0]?byId('angle').selectedOptions[0].textContent:'2 mrad';
+ fill('angle',anglesOf(byId('specimen').value).map(([f,i])=>[i,f.alpha+' mrad']));
+ for(const o of byId('angle').options){if(o.textContent===keep)byId('angle').value=o.value;}}
+function currentFile(){return Number(byId('angle').value);}
+function ensure(i){if(cache[i])return true;if(!loading[i]){loading[i]=true;const s=document.createElement('script');
+ s.src='data/compare_'+pad(i,3)+'.js';document.head.appendChild(s);}return false;}
+function quantity(){return C.quantities.find(q=>q.key===byId('quantity').value);}
+function render(){
+ const i=currentFile(),depth=Number(byId('depth').value),q=quantity(),frame=C.files[i].firstFrame+depth;
+ byId('depthText').textContent=C.thickness[depth]+' Å';
+ byId('frameinfo').textContent='This frame: '+(100*C.frame.scattered[frame]).toFixed(0)+'% of the intensity scattered out of the direct beam; agreement with the kinematic pattern '+
+  C.frame.agreement[frame].toFixed(2)+'.';
+ byId('cap_quantity').textContent=q.label+' per patch (dark = low, yellow = high)';
+ C.reps.forEach(r=>{byId('sub_'+r.key).innerHTML='Its '+C.k+' clusters explain <b>'+(100*C.eta2[r.key][q.key]).toFixed(0)+'%</b> of '+
+  q.label.toLowerCase()+' on held-out crystals.';});
+ const img=new Image();image=img;img.onload=()=>{if(image!==img)return;paint(img,i,depth,q);};img.src=imgPath(frame);
+}
+function paint(img,i,depth,q){
+ const ctx=k=>{const c=byId('cv_'+k).getContext('2d');c.imageSmoothingEnabled=false;c.globalAlpha=1;return c;};
+ ctx('frame').drawImage(img,0,0,256,256);
+ if(!ensure(i))return;const d=cache[i];
+ const Q=ctx('quantity');const hex=d.q[q.key][depth];
+ for(let p=0;p<256;p++){Q.fillStyle=viridis(parseInt(hex.substr(2*p,2),16)/255);Q.fillRect((p%16)*16,Math.floor(p/16)*16,16,16);}
+ C.reps.forEach(r=>{const R=ctx(r.key);R.drawImage(img,0,0,256,256);R.globalAlpha=Number(byId('opacity').value)/100;
+  const cl=d.clusters[r.key][depth];
+  for(let p=0;p<256;p++){R.fillStyle=CLUSTER_COLORS[parseInt(cl[p],36)%CLUSTER_COLORS.length];R.fillRect((p%16)*16,Math.floor(p/16)*16,16,16);}
+  R.globalAlpha=1;});
+}
+function hover(ev){
+ const b=ev.target.getBoundingClientRect();const col=Math.floor((ev.clientX-b.left)/b.width*16),row=Math.floor((ev.clientY-b.top)/b.height*16);
+ if(row<0||row>15||col<0||col>15)return;const i=currentFile(),depth=Number(byId('depth').value),d=cache[i],q=quantity();if(!d)return;
+ const p=row*16+col,v=q.lo+(q.hi-q.lo)*parseInt(d.q[q.key][depth].substr(2*p,2),16)/255;
+ byId('info').innerHTML='<b>patch</b><span>row '+row+', column '+col+'</span><b>'+q.label+'</b><span>'+v.toFixed(2)+'</span>'+
+  C.reps.map(r=>{const c=parseInt(d.clusters[r.key][depth][p],36);return '<b>cluster, '+r.label+'</b><span><span class="swatch" style="background:'+
+   CLUSTER_COLORS[c%CLUSTER_COLORS.length]+'"></span>'+c+'</span>';}).join('');
+}
+PANELS.forEach(([k])=>byId('cv_'+k).addEventListener('mousemove',hover));
+byId('metric').addEventListener('change',bars);
+byId('specimen').addEventListener('change',()=>{setAngles();render();});
+['angle','depth','quantity','opacity'].forEach(id=>byId(id).addEventListener('input',render));
+bars();setAngles();render();
+</script></body></html>

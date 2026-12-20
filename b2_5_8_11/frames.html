@@ -24,7 +24,7 @@ th{background:#f3f5f7}
 main{padding:14px 18px;max-width:1150px}
 main h2{font-size:16px;margin:22px 0 6px}
 main p,main li{font-size:14px;line-height:1.45}
-</style></head><body><header><h1>Frame-level features: blocks 2 + 5 + 8 + 11</h1><p>One point per diffraction frame (2,500 frames: 34 crystals, three convergence angles, 25 thicknesses). Features are reduced with PCA, clustered with k-means and drawn with UMAP. PCA and k-means were fitted on the 24 training crystals only; crystals marked * were held out.</p><nav><a href="index.html">Summary</a><a href="frames.html">Frames</a><a href="patches.html">Patches</a><a href="overlay.html">Cluster overlay</a><a href="../index.html">Block-2 pages</a></nav></header>
+</style></head><body><header><h1>Frame-level features: blocks 2 + 5 + 8 + 11</h1><p>One point per diffraction frame (2,500 frames: 34 crystals, three convergence angles, 25 thicknesses). Features are reduced with PCA, clustered with k-means and drawn with UMAP. PCA and k-means were fitted on the 24 training crystals only; crystals marked * were held out.</p><nav><a href="index.html">Summary</a><a href="frames.html">Frames</a><a href="patches.html">Patches</a><a href="overlay.html">Cluster overlay</a><a href="../index.html">Block-2 pages</a><a href="../compare.html">Compare representations</a></nav></header>
 <div class="controls">
  <label>Features <select id="set"></select></label>
  <label>Frames <select id="subset"></select></label>
@@ -52,7 +52,8 @@ function fill(id,items){const s=byId(id);items.forEach(([v,t])=>{const o=documen
  o.textContent=t;s.appendChild(o);});}
 fill('set',sets.map(s=>[s,s]));fill('subset',subsets.map(s=>[s,s]));fill('nb',D.neighbors.map(n=>[n,n]));
 fill('color',[['specimen','specimen (crystal)'],['alpha','convergence angle'],['thickness','thickness'],
- ['centres','Bragg centres in frame'],['heldout','held-out specimen']].concat(D.ks.map(k=>['k'+k,'cluster, k = '+k])));
+ ['centres','Bragg centres in frame']].concat(Object.keys(D.extra||{}).map(k=>[k,D.extra[k].label]))
+ .concat([['heldout','held-out specimen']]).concat(D.ks.map(k=>['k'+k,'cluster, k = '+k])));
 const specimenColors=manyColors(D.specimenNames.length);
 const angleColors={1:'#1f77b4',2:'#2ca02c',4:'#d62728'};
 function describe(f){return {specimen:D.specimenNames[D.specimen[f]]+(D.heldOut[f]?' (held out)':''),
@@ -63,10 +64,12 @@ function draw(){
  const text=rows.map(f=>{const d=describe(f);return d.specimen+' \u00b7 '+d.angle+' \u00b7 '+d.thickness;});
  let traces=[];
  const base={type:'scattergl',mode:'markers',hovertemplate:'%{text}<extra></extra>'};
- if(c==='thickness'||c==='centres'){
-  const v=rows.map(f=>c==='thickness'?D.thickness[f]:D.centres[f]);
+ const extra=(D.extra||{})[c];
+ if(c==='thickness'||c==='centres'||extra){
+  const v=rows.map(f=>extra?extra.values[f]:(c==='thickness'?D.thickness[f]:D.centres[f]));
+  const barTitle=extra?extra.label:(c==='thickness'?'thickness (\u00c5)':'centres');
   traces=[Object.assign({},base,{x:xy[0],y:xy[1],text:text,customdata:rows,showlegend:false,
-   marker:{size:6,color:v,colorscale:'Viridis',showscale:true,colorbar:{title:{text:c==='thickness'?'thickness (\u00c5)':'centres'}}}})];
+   marker:{size:6,color:v,colorscale:'Viridis',showscale:true,colorbar:{title:{text:barTitle}}}})];
  }else{
   let key,name,color;
   if(c==='specimen'){key=i=>D.specimen[rows[i]];name=g=>D.specimenNames[g]+(D.heldOutSpecimens.includes(g)?' *':'');color=g=>specimenColors[g];}

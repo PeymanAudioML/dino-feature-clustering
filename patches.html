@@ -24,7 +24,7 @@ th{background:#f3f5f7}
 main{padding:14px 18px;max-width:1150px}
 main h2{font-size:16px;margin:22px 0 6px}
 main p,main li{font-size:14px;line-height:1.45}
-</style></head><body><header><h1>Patch-token features</h1><p>One point per patch token from block 2 of DINOv3 ViT-S/16: the 384-value vector that the detection head reads for one 16 x 16 pixel patch. Clusters come from k-means in PCA space, fitted on the training crystals; cluster 0 is the brightest group of patches and higher numbers are darker.</p><nav><a href="index.html">Summary</a><a href="frames.html">Frames</a><a href="patches.html">Patches</a><a href="overlay.html">Cluster overlay</a></nav></header>
+</style></head><body><header><h1>Patch-token features</h1><p>One point per patch token from block 2 of DINOv3 ViT-S/16: the 384-value vector that the detection head reads for one 16 x 16 pixel patch. Clusters come from k-means in PCA space, fitted on the training crystals; cluster 0 is the brightest group of patches and higher numbers are darker.</p><nav><a href="index.html">Summary</a><a href="frames.html">Frames</a><a href="patches.html">Patches</a><a href="overlay.html">Cluster overlay</a><a href="compare.html">Compare representations</a></nav></header>
 <div class="controls">
  <label>UMAP neighbours <select id="nb"></select></label>
  <label>Colour by <select id="color"></select></label>
@@ -50,7 +50,8 @@ function fill(id,items){const s=byId(id);items.forEach(([v,t])=>{const o=documen
 fill('nb',D.neighbors.map(n=>[n,n]));
 fill('color',D.ks.map(k=>['k'+k,'cluster, k = '+k]).concat([['centres','Bragg centres in patch'],
  ['intensity','mean intensity of patch'],['strength','summed centre strength (log)'],['radius','distance from pattern centre'],
- ['beam','share of patch inside direct beam'],['alpha','convergence angle'],['thickness','thickness'],['heldout','held-out specimen']]));
+ ['beam','share of patch inside direct beam']]).concat(Object.keys(D.extra||{}).map(k=>[k,D.extra[k].label]))
+ .concat([['alpha','convergence angle'],['thickness','thickness'],['heldout','held-out specimen']]));
 byId('color').value='k'+D.ks[Math.min(2,D.ks.length-1)];
 const angleColors={1:'#1f77b4',2:'#2ca02c',4:'#d62728'};
 const centreColors=['#c9d1d9','#fdae61','#d7191c','#7b3294'];
@@ -60,6 +61,7 @@ function draw(){
  const base={type:'scattergl',mode:'markers',hoverinfo:'none'};
  const cont={intensity:['mean intensity',D.intensity],strength:['log10(1+strength)',D.strength],radius:['radius (px)',D.radius],
   beam:['beam share',D.beam],thickness:['thickness (\u00c5)',D.frame.map(f=>D.thickness[f])]};
+ Object.keys(D.extra||{}).forEach(k=>{cont[k]=[D.extra[k].label,D.extra[k].values];});
  if(cont[c]){
   traces=[Object.assign({},base,{x:xy[0],y:xy[1],customdata:idx,showlegend:false,
    marker:{size:3,color:cont[c][1],colorscale:'Viridis',showscale:true,colorbar:{title:{text:cont[c][0]}}}})];

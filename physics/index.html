@@ -1,0 +1,59 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>DINO features vs diffraction physics: physics-aligned (blocks 2 + 5 + 8 + 11)</title><style>
+body{font-family:system-ui,-apple-system,Segoe UI,sans-serif;margin:0;color:#1b1f24;background:#fafbfc}
+header{padding:10px 18px;background:#fff;border-bottom:1px solid #d8dee4}
+header h1{font-size:18px;margin:0 0 4px}
+header p{margin:2px 0;font-size:13px;color:#57606a;max-width:1100px}
+nav a{margin-right:14px;font-size:13px}
+.controls{padding:8px 18px;background:#fff;border-bottom:1px solid #d8dee4;display:flex;flex-wrap:wrap;gap:14px;
+ align-items:center;font-size:13px}
+.controls label{display:flex;gap:6px;align-items:center}
+select,input[type=range]{font-size:13px}
+.wrap{display:flex;gap:12px;padding:12px 18px;align-items:flex-start}
+#plot{flex:1;min-width:0;height:720px;background:#fff;border:1px solid #d8dee4}
+.side{width:300px;flex:none;background:#fff;border:1px solid #d8dee4;padding:10px;font-size:13px}
+.side canvas,.side img{display:block;image-rendering:pixelated;border:1px solid #d8dee4;background:#000}
+.side h3{font-size:13px;margin:10px 0 4px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin-top:8px}
+.kv b{font-weight:600;color:#57606a}
+table{border-collapse:collapse;font-size:13px;background:#fff}
+th,td{border:1px solid #d8dee4;padding:4px 9px;text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{background:#f3f5f7}
+.swatch{display:inline-block;width:12px;height:12px;border:1px solid #0003;vertical-align:-1px;margin-right:5px}
+.note{font-size:12px;color:#57606a}
+main{padding:14px 18px;max-width:1150px}
+main h2{font-size:16px;margin:22px 0 6px}
+main p,main li{font-size:14px;line-height:1.45}
+</style></head><body><header><h1>DINO features vs diffraction physics: physics-aligned (blocks 2 + 5 + 8 + 11)</h1><p>DINOv3 features of 4D-STEM diffraction frames, physics-aligned (blocks 2 + 5 + 8 + 11): a reduction aligned with the physics.</p><nav><a href="index.html">Summary</a><a href="frames.html">Frames</a><a href="patches.html">Patches</a><a href="overlay.html">Cluster overlay</a><a href="../index.html">Block-2 pages</a><a href="../compare.html">Compare representations</a></nav></header><main>
+<h2>What this is</h2>
+<p>The same clustering and maps as the <a href="../index.html">block-2 pages</a>, in a reduced space chosen to follow
+the physics. Each patch starts as its tokens from blocks 2, 5, 8 and 11, standardized (1,536 values).
+A ridge regression fitted on the 24 training crystals maps them onto 13 physical quantities, and the
+reduced space is those 13 predicted quantities. PCA, used in the other page sets, keeps the directions of
+largest variance, which are brightness and position; this keeps the directions that predict the physics.</p>
+<p><b>This is a supervised reduction.</b> It was fitted with the physical quantities of the training crystals, so
+only its scores on the 10 held-out crystals mean anything. The ridge penalty (100000) was chosen
+inside the training crystals, by fitting on 18 of them and scoring on the other 6.</p>
+<ul>
+<li><a href="overlay.html">Cluster overlay</a>: each patch of a frame coloured by its cluster.</li>
+<li><a href="patches.html">Patches</a>: UMAP of 40,000 patches; colour by any physical quantity.</li>
+<li><a href="frames.html">Frames</a>: UMAP of all frames, from the mean of each frame's patches.</li>
+<li><a href="../compare.html">Compare representations</a>: this set next to the block-2 and four-block PCA sets.</li>
+</ul>
+<h2>What it explains on the held-out crystals</h2>
+<p>R2 is the share of a quantity's variance recovered by the linear read-out, measured against the training-crystal
+mean. eta2 is the share explained by cluster membership alone.</p>
+<table><tr><th>Score</th><th>Radius</th><th>Bragg centre count</th><th>Strong centre count</th><th>Bragg disk coverage</th><th>Disk overlap</th><th>Overlapping disks</th><th>Intensity</th><th>Kinematic intensity</th><th>Excess over kinematic</th><th>Thickness</th><th>Convergence angle</th><th>Scattered fraction</th><th>Kinematic agreement</th></tr><tr><td>linear read-out (R2)</td><td>0.983</td><td>0.394</td><td>0.518</td><td>0.692</td><td>0.516</td><td>0.638</td><td>0.965</td><td>0.930</td><td>0.674</td><td>0.944</td><td>0.943</td><td>0.637</td><td>0.525</td></tr><tr><td>5 clusters (eta2)</td><td>0.564</td><td>0.144</td><td>0.337</td><td>0.624</td><td>0.390</td><td>0.399</td><td>0.707</td><td>0.637</td><td>0.132</td><td>0.435</td><td>0.529</td><td>0.382</td><td>0.322</td></tr><tr><td>8 clusters (eta2)</td><td>0.681</td><td>0.206</td><td>0.434</td><td>0.631</td><td>0.488</td><td>0.478</td><td>0.765</td><td>0.726</td><td>0.324</td><td>0.500</td><td>0.704</td><td>0.419</td><td>0.351</td></tr><tr><td>12 clusters (eta2)</td><td>0.752</td><td>0.236</td><td>0.446</td><td>0.668</td><td>0.498</td><td>0.524</td><td>0.815</td><td>0.779</td><td>0.360</td><td>0.590</td><td>0.756</td><td>0.446</td><td>0.398</td></tr><tr><td>16 clusters (eta2)</td><td>0.796</td><td>0.254</td><td>0.453</td><td>0.679</td><td>0.513</td><td>0.543</td><td>0.838</td><td>0.812</td><td>0.400</td><td>0.639</td><td>0.789</td><td>0.490</td><td>0.427</td></tr><tr><td>20 clusters (eta2)</td><td>0.822</td><td>0.265</td><td>0.462</td><td>0.694</td><td>0.524</td><td>0.555</td><td>0.859</td><td>0.831</td><td>0.411</td><td>0.655</td><td>0.841</td><td>0.486</td><td>0.435</td></tr></table>
+<h2>How far the clusters are a map of position</h2>
+<p>Share of held-out patches whose cluster equals the most common cluster at the same patch position.</p>
+<table><tr><th>Clusters</th><th>Same cluster as most common at that position</th></tr><tr><td>5</td><td>0.452</td></tr><tr><td>8</td><td>0.403</td></tr><tr><td>12</td><td>0.289</td></tr><tr><td>16</td><td>0.224</td></tr><tr><td>20</td><td>0.202</td></tr></table>
+</main><script>
+const CLUSTER_COLORS=['#e6194b','#3cb44b','#4363d8','#f58231','#911eb4','#42d4f4','#f032e6','#bfef45','#fabed4',
+ '#469990','#dcbeff','#9a6324','#ffe119','#800000','#aaffc3','#808000','#ffd8b1','#000075','#a9a9a9','#000000',
+ '#7f7fff','#ff7f7f','#7fff7f','#bf5fff'];
+function manyColors(n){const out=[];for(let i=0;i<n;i++){const h=Math.round(360*i/n);const l=i%2?42:62;const s=i%3?78:55;
+ out.push(`hsl(${h},${s}%,${l}%)`);}return out;}
+function pad(n,w){return String(n).padStart(w,'0');}
+function imgPath(frame){return '../img/'+pad(frame,5)+'.jpg';}
+function byId(id){return document.getElementById(id);}
+</script></body></html>

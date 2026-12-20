@@ -24,7 +24,7 @@ th{background:#f3f5f7}
 main{padding:14px 18px;max-width:1150px}
 main h2{font-size:16px;margin:22px 0 6px}
 main p,main li{font-size:14px;line-height:1.45}
-</style></head><body><header><h1>DINO features vs diffraction physics</h1><p>DINOv3 patch-token features of 4D-STEM diffraction frames: reduction, clustering and physical meaning.</p><nav><a href="index.html">Summary</a><a href="frames.html">Frames</a><a href="patches.html">Patches</a><a href="overlay.html">Cluster overlay</a></nav></header><main>
+</style></head><body><header><h1>DINO features vs diffraction physics</h1><p>DINOv3 patch-token features of 4D-STEM diffraction frames: reduction, clustering and physical meaning.</p><nav><a href="index.html">Summary</a><a href="frames.html">Frames</a><a href="patches.html">Patches</a><a href="overlay.html">Cluster overlay</a><a href="compare.html">Compare representations</a></nav></header><main>
 <h2>What this is</h2>
 <p>Patch tokens of the pretrained DINOv3 ViT-S/16 (<code>timm vit_small_patch16_dinov3.lvd1689m (pretrained, not fine-tuned)</code>) for 2500 simulated 4D-STEM
 diffraction frames, reduced with PCA, clustered with k-means and compared with what is physically in each frame.
@@ -35,7 +35,8 @@ PCA and k-means were fitted on 1800 frames of 24 crystals and applied unchanged 
 <li><a href="patches.html">Patches</a>: UMAP of 40,000 patch tokens; hover shows the patch in its frame.</li>
 <li><a href="frames.html">Frames</a>: UMAP of all frames; hover shows the frame.</li>
 </ul>
-<p>The same three pages for other feature sets: <a href="b2_5_8_11/index.html">blocks 2 + 5 + 8 + 11</a>.</p>
+<p>The same three pages for other feature sets: <a href="b2_5_8_11/index.html">blocks 2 + 5 + 8 + 11</a>, <a href="physics/index.html">physics-aligned (blocks 2 + 5 + 8 + 11)</a>.</p>
+<p><a href="compare.html">Compare representations</a>: how much of each physical quantity (radius, Bragg centres, disks, overlap, kinematic and dynamical scattering, thickness) each representation explains, with the same frame shown under three of them.</p>
 <h2>How to read the scores</h2>
 <ul>
 <li><b>R2</b> and <b>eta2</b>: share of the variance of a quantity that is recovered, 0 to 1. R2 comes from the 15
