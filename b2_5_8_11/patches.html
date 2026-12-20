@@ -1,0 +1,103 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Patch-token features: blocks 2 + 5 + 8 + 11</title><style>
+body{font-family:system-ui,-apple-system,Segoe UI,sans-serif;margin:0;color:#1b1f24;background:#fafbfc}
+header{padding:10px 18px;background:#fff;border-bottom:1px solid #d8dee4}
+header h1{font-size:18px;margin:0 0 4px}
+header p{margin:2px 0;font-size:13px;color:#57606a;max-width:1100px}
+nav a{margin-right:14px;font-size:13px}
+.controls{padding:8px 18px;background:#fff;border-bottom:1px solid #d8dee4;display:flex;flex-wrap:wrap;gap:14px;
+ align-items:center;font-size:13px}
+.controls label{display:flex;gap:6px;align-items:center}
+select,input[type=range]{font-size:13px}
+.wrap{display:flex;gap:12px;padding:12px 18px;align-items:flex-start}
+#plot{flex:1;min-width:0;height:720px;background:#fff;border:1px solid #d8dee4}
+.side{width:300px;flex:none;background:#fff;border:1px solid #d8dee4;padding:10px;font-size:13px}
+.side canvas,.side img{display:block;image-rendering:pixelated;border:1px solid #d8dee4;background:#000}
+.side h3{font-size:13px;margin:10px 0 4px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin-top:8px}
+.kv b{font-weight:600;color:#57606a}
+table{border-collapse:collapse;font-size:13px;background:#fff}
+th,td{border:1px solid #d8dee4;padding:4px 9px;text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{background:#f3f5f7}
+.swatch{display:inline-block;width:12px;height:12px;border:1px solid #0003;vertical-align:-1px;margin-right:5px}
+.note{font-size:12px;color:#57606a}
+main{padding:14px 18px;max-width:1150px}
+main h2{font-size:16px;margin:22px 0 6px}
+main p,main li{font-size:14px;line-height:1.45}
+</style></head><body><header><h1>Patch-token features: blocks 2 + 5 + 8 + 11</h1><p>One point per patch, represented by its tokens from blocks 2, 5, 8 and 11 of DINOv3 ViT-S/16, concatenated and standardized (1,536 values). Clusters come from k-means in PCA space, fitted on the training crystals; cluster 0 is the brightest group of patches and higher numbers are darker.</p><nav><a href="index.html">Summary</a><a href="frames.html">Frames</a><a href="patches.html">Patches</a><a href="overlay.html">Cluster overlay</a><a href="../index.html">Block-2 pages</a></nav></header>
+<div class="controls">
+ <label>UMAP neighbours <select id="nb"></select></label>
+ <label>Colour by <select id="color"></select></label>
+ <span class="note">Each point is one 16 x 16 pixel patch token. Hover to see where it sits in its frame.</span>
+</div>
+<div class="wrap"><div id="plot"></div>
+ <div class="side"><h3 style="margin-top:0">Frame, patch outlined</h3><canvas id="frame" width="256" height="256" style="width:280px;height:280px"></canvas>
+  <h3>The patch, enlarged</h3><canvas id="zoom" width="160" height="160"></canvas>
+  <div class="kv" id="info"><b>Hover a point</b><span></span></div></div></div>
+<script src="../plotly.min.js"></script><script src="data/patches.js"></script><script>
+const CLUSTER_COLORS=['#e6194b','#3cb44b','#4363d8','#f58231','#911eb4','#42d4f4','#f032e6','#bfef45','#fabed4',
+ '#469990','#dcbeff','#9a6324','#ffe119','#800000','#aaffc3','#808000','#ffd8b1','#000075','#a9a9a9','#000000',
+ '#7f7fff','#ff7f7f','#7fff7f','#bf5fff'];
+function manyColors(n){const out=[];for(let i=0;i<n;i++){const h=Math.round(360*i/n);const l=i%2?42:62;const s=i%3?78:55;
+ out.push(`hsl(${h},${s}%,${l}%)`);}return out;}
+function pad(n,w){return String(n).padStart(w,'0');}
+function imgPath(frame){return '../img/'+pad(frame,5)+'.jpg';}
+function byId(id){return document.getElementById(id);}
+
+const D=window.PATCHES;
+function fill(id,items){const s=byId(id);items.forEach(([v,t])=>{const o=document.createElement('option');o.value=v;
+ o.textContent=t;s.appendChild(o);});}
+fill('nb',D.neighbors.map(n=>[n,n]));
+fill('color',D.ks.map(k=>['k'+k,'cluster, k = '+k]).concat([['centres','Bragg centres in patch'],
+ ['intensity','mean intensity of patch'],['strength','summed centre strength (log)'],['radius','distance from pattern centre'],
+ ['beam','share of patch inside direct beam'],['alpha','convergence angle'],['thickness','thickness'],['heldout','held-out specimen']]));
+byId('color').value='k'+D.ks[Math.min(2,D.ks.length-1)];
+const angleColors={1:'#1f77b4',2:'#2ca02c',4:'#d62728'};
+const centreColors=['#c9d1d9','#fdae61','#d7191c','#7b3294'];
+const idx=[...Array(D.n).keys()];
+function draw(){
+ const xy=D['umap_n'+byId('nb').value];const c=byId('color').value;let traces=[];
+ const base={type:'scattergl',mode:'markers',hoverinfo:'none'};
+ const cont={intensity:['mean intensity',D.intensity],strength:['log10(1+strength)',D.strength],radius:['radius (px)',D.radius],
+  beam:['beam share',D.beam],thickness:['thickness (\u00c5)',D.frame.map(f=>D.thickness[f])]};
+ if(cont[c]){
+  traces=[Object.assign({},base,{x:xy[0],y:xy[1],customdata:idx,showlegend:false,
+   marker:{size:3,color:cont[c][1],colorscale:'Viridis',showscale:true,colorbar:{title:{text:cont[c][0]}}}})];
+ }else{
+  let key,name,color;
+  if(c==='centres'){key=i=>Math.min(D.centres[i],3);name=g=>g<3?g+' centre'+(g===1?'':'s'):'3 or more';color=g=>centreColors[g];}
+  else if(c==='alpha'){key=i=>D.alpha[D.frame[i]];name=g=>g+' mrad';color=g=>angleColors[g];}
+  else if(c==='heldout'){key=i=>D.heldOut[D.frame[i]];name=g=>g?'held-out specimens':'training specimens';color=g=>g?'#d62728':'#9aa5b1';}
+  else{const cl=D.clusters[c];key=i=>cl[i];name=g=>'cluster '+g;color=g=>CLUSTER_COLORS[g%CLUSTER_COLORS.length];}
+  const groups=new Map();
+  for(let i=0;i<D.n;i++){const g=key(i);if(!groups.has(g))groups.set(g,[]);groups.get(g).push(i);}
+  [...groups.keys()].sort((a,b)=>a-b).forEach(g=>{const ids=groups.get(g);
+   traces.push(Object.assign({},base,{x:ids.map(i=>xy[0][i]),y:ids.map(i=>xy[1][i]),customdata:ids,
+    name:name(g)+' ('+ids.length+')',marker:{size:3,color:color(g),opacity:0.8}}));});
+ }
+ const layout={margin:{l:40,r:10,t:30,b:40},xaxis:{title:{text:'UMAP 1'},zeroline:false},yaxis:{title:{text:'UMAP 2'},zeroline:false},
+  hovermode:'closest',legend:{font:{size:11},itemsizing:'constant'},
+  title:{text:D.n+' patch tokens drawn at random from all frames',font:{size:13}}};
+ Plotly.react('plot',traces,layout,{responsive:true,displaylogo:false}).then(()=>{
+  if(!window.__hooked){window.__hooked=true;byId('plot').on('plotly_hover',ev=>show(ev.points[0].customdata));}});
+}
+let wanted=-1;
+function show(i){
+ wanted=i;const f=D.frame[i],r=D.row[i],c=D.col[i];const img=new Image();
+ img.onload=()=>{if(wanted!==i)return;
+  const a=byId('frame').getContext('2d');a.drawImage(img,0,0,256,256);a.strokeStyle='#ffe119';a.lineWidth=2;
+  a.strokeRect(c*16-1,r*16-1,18,18);
+  const z=byId('zoom').getContext('2d');z.imageSmoothingEnabled=false;z.drawImage(img,c*16,r*16,16,16,0,0,160,160);};
+ img.src=imgPath(f);
+ const k=byId('color').value;const cl=D.clusters[k]?D.clusters[k][i]:D.clusters['k'+D.ks[Math.min(2,D.ks.length-1)]][i];
+ const kName=D.clusters[k]?k.slice(1):D.ks[Math.min(2,D.ks.length-1)];
+ byId('info').innerHTML='<b>frame</b><span>'+f+'</span><b>patch</b><span>row '+r+', column '+c+
+  '</span><b>specimen</b><span>'+D.specimenNames[D.specimen[f]]+(D.heldOut[f]?' (held out)':'')+
+  '</span><b>angle</b><span>'+D.alpha[f]+' mrad</span><b>thickness</b><span>'+D.thickness[f]+' \u00c5</span>'+
+  '<b>cluster (k = '+kName+')</b><span><span class="swatch" style="background:'+CLUSTER_COLORS[cl%CLUSTER_COLORS.length]+'"></span>'+cl+
+  '</span><b>Bragg centres</b><span>'+D.centres[i]+'</span><b>mean intensity</b><span>'+D.intensity[i]+
+  '</span><b>radius</b><span>'+D.radius[i]+' px</span>';
+}
+['nb','color'].forEach(id=>byId(id).addEventListener('change',draw));
+draw();
+</script></body></html>
