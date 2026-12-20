@@ -1,0 +1,113 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Which transformer blocks to use</title><style>
+body{font-family:system-ui,-apple-system,Segoe UI,sans-serif;margin:0;color:#1b1f24;background:#fafbfc}
+header{padding:10px 18px;background:#fff;border-bottom:1px solid #d8dee4}
+header h1{font-size:18px;margin:0 0 4px}
+header p{margin:2px 0;font-size:13px;color:#57606a;max-width:1100px}
+nav a{margin-right:14px;font-size:13px}
+.controls{padding:8px 18px;background:#fff;border-bottom:1px solid #d8dee4;display:flex;flex-wrap:wrap;gap:14px;
+ align-items:center;font-size:13px}
+.controls label{display:flex;gap:6px;align-items:center}
+select,input[type=range]{font-size:13px}
+.wrap{display:flex;gap:12px;padding:12px 18px;align-items:flex-start}
+#plot{flex:1;min-width:0;height:720px;background:#fff;border:1px solid #d8dee4}
+.side{width:300px;flex:none;background:#fff;border:1px solid #d8dee4;padding:10px;font-size:13px}
+.side canvas,.side img{display:block;image-rendering:pixelated;border:1px solid #d8dee4;background:#000}
+.side h3{font-size:13px;margin:10px 0 4px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin-top:8px}
+.kv b{font-weight:600;color:#57606a}
+table{border-collapse:collapse;font-size:13px;background:#fff}
+th,td{border:1px solid #d8dee4;padding:4px 9px;text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{background:#f3f5f7}
+.swatch{display:inline-block;width:12px;height:12px;border:1px solid #0003;vertical-align:-1px;margin-right:5px}
+.note{font-size:12px;color:#57606a}
+main{padding:14px 18px;max-width:1150px}
+main h2{font-size:16px;margin:22px 0 6px}
+main p,main li{font-size:14px;line-height:1.45}
+</style></head><body><header><h1>Which transformer blocks to use</h1><p>All twelve transformer blocks of DINOv3 ViT-S/16, scored alone and in combination: which blocks to read for locating Bragg centres, for their content, for the scattering physics, and for keeping similar frames together. Pretrained encoder, nothing fine-tuned.</p><nav><a href="index.html">Summary</a><a href="frames.html">Frames</a><a href="patches.html">Patches</a><a href="overlay.html">Cluster overlay</a><a href="compare.html">Compare representations</a><a href="blocks.html">Which blocks</a></nav></header>
+<main style="max-width:1500px">
+<h2>Each block alone: what one patch token predicts</h2>
+<p>Linear read-out from the patch tokens of a single block, R2 on held-out crystals (mean of three crystal splits).
+Dotted lines are the same read-out from the patch position alone.</p>
+<div class="controls" style="padding:6px 0;border:0;background:none"><label>Show <select id="singleView"></select></label></div>
+<div id="single" style="height:420px;background:#fff;border:1px solid #d8dee4"></div>
+
+<h2>Each block alone: do similar frames sit together</h2>
+<p>A frame described by the mean patch token of one block, or by the CLS token after that block. Scored on all
+2,500 frames in the full standardized feature space.</p>
+<div class="controls" style="padding:6px 0;border:0;background:none"><label>Score <select id="frameMetric"></select></label></div>
+<div id="frame" style="height:380px;background:#fff;border:1px solid #d8dee4"></div>
+
+<h2>Every combination that was tried</h2>
+<p>One point per combination. Hover a point to see which blocks it uses. The line joins the best combination of
+each size. Patch level: every combination of one, two or three blocks, then blocks added one at a time, and all
+twelve. Frame level: every combination of one, two or three of the 24 parts (mean token and CLS token of each
+block), then parts added one at a time.</p>
+<div class="controls" style="padding:6px 0;border:0;background:none">
+ <label>Level <select id="level"><option value="patch">patch level</option><option value="frame">frame level</option></select></label>
+ <label>Score <select id="goal"></select></label></div>
+<div id="all" style="height:460px;background:#fff;border:1px solid #d8dee4"></div>
+
+<h2>Best block or combination for each goal</h2>
+<p>Patch level (blocks). R2 on held-out crystals, mean of three crystal splits.</p><table><tr><th>Goal</th><th>Best single block</th><th>Best pair</th><th>Best three</th><th>All twelve blocks</th><th>Patch position only</th></tr><tr><td>Bragg position</td><td>3: 0.247</td><td>2 + 3: 0.260</td><td>2 + 3 + 4: 0.266</td><td>0.253</td><td>-0.078</td></tr><tr><td>Bragg content</td><td>11: 0.537</td><td>6 + 11: 0.562</td><td>3 + 6 + 11: 0.575</td><td>0.606</td><td>0.321</td></tr><tr><td>Scattering</td><td>11: 0.707</td><td>2 + 11: 0.732</td><td>1 + 10 + 11: 0.741</td><td>0.757</td><td>0.241</td></tr><tr><td>Overall</td><td>3: 0.459</td><td>3 + 11: 0.512</td><td>2 + 3 + 11: 0.522</td><td>0.539</td><td>0.161</td></tr></table><p>Frame level (parts). The first three scores are shares; thickness and scattered fraction are R2 on held-out crystals.</p><table><tr><th>Score</th><th>Best single part</th><th>Best pair</th><th>Best three</th><th>All 24 parts</th></tr><tr><td>Similar frames kept as neighbours</td><td>mean of block 0: 0.727</td><td>mean of block 0 + CLS of block 11: 0.795</td><td>mean of block 0 + CLS of block 5 + CLS of block 11: 0.796</td><td>0.751</td></tr><tr><td>Nearest frame is same crystal</td><td>mean of block 5: 0.992</td><td>mean of block 5 + CLS of block 4: 0.996</td><td>mean of block 0 + CLS of block 5 + CLS of block 11: 0.997</td><td>0.991</td></tr><tr><td>Same crystal at another angle</td><td>mean of block 7: 0.350</td><td>mean of block 6 + CLS of block 9: 0.376</td><td>mean of block 5 + mean of block 7 + CLS of block 9: 0.393</td><td>0.326</td></tr><tr><td>Thickness</td><td>mean of block 5: 0.949</td><td>mean of block 2 + mean of block 5: 0.954</td><td>mean of block 5 + CLS of block 2 + CLS of block 9: 0.954</td><td>0.949</td></tr><tr><td>Scattered fraction</td><td>CLS of block 3: 0.498</td><td>mean of block 0 + CLS of block 3: 0.558</td><td>CLS of block 1 + CLS of block 2 + CLS of block 11: 0.556</td><td>0.450</td></tr></table>
+</main>
+<script src="plotly.min.js"></script><script src="data/blocks.js"></script><script>
+const CLUSTER_COLORS=['#e6194b','#3cb44b','#4363d8','#f58231','#911eb4','#42d4f4','#f032e6','#bfef45','#fabed4',
+ '#469990','#dcbeff','#9a6324','#ffe119','#800000','#aaffc3','#808000','#ffd8b1','#000075','#a9a9a9','#000000',
+ '#7f7fff','#ff7f7f','#7fff7f','#bf5fff'];
+function manyColors(n){const out=[];for(let i=0;i<n;i++){const h=Math.round(360*i/n);const l=i%2?42:62;const s=i%3?78:55;
+ out.push(`hsl(${h},${s}%,${l}%)`);}return out;}
+function pad(n,w){return String(n).padStart(w,'0');}
+function imgPath(frame){return 'img/'+pad(frame,5)+'.jpg';}
+function byId(id){return document.getElementById(id);}
+
+const B=window.BLOCKS;
+function fill(id,items){const s=byId(id);s.innerHTML='';items.forEach(([v,t])=>{const o=document.createElement('option');
+ o.value=v;o.textContent=t;s.appendChild(o);});}
+const COLORS=['#e6194b','#4363d8','#3cb44b','#f58231','#911eb4'];
+const VIEWS={goals:['Goals',B.goals],'Bragg position':['Bragg position: its two quantities',B.groups['Bragg position']],
+ 'Bragg content':['Bragg content: its five quantities',B.groups['Bragg content']],
+ scattering:['Scattering: its five quantities',B.groups['scattering']],other:['Radius, intensity, angle',['radius','intensity','angle']]};
+fill('singleView',Object.keys(VIEWS).map(k=>[k,VIEWS[k][0]]));
+function value(entry,key){return B.goals.includes(key)?entry.groups[key]:entry.r2[key];}
+function single(){
+ const keys=VIEWS[byId('singleView').value][1];const traces=[];
+ keys.forEach((k,i)=>{const c=COLORS[i%COLORS.length];
+  traces.push({type:'scatter',mode:'lines+markers',name:B.labels[k]||k,x:B.blocks,y:B.blocks.map(b=>value(B.patch[String(b)],k)),
+   line:{color:c,width:2},marker:{size:7},hovertemplate:'block %{x}: %{y:.3f}<extra>'+(B.labels[k]||k)+'</extra>'});
+  traces.push({type:'scatter',mode:'lines',name:(B.labels[k]||k)+', position only',x:B.blocks,y:B.blocks.map(()=>value(B.position,k)),
+   line:{color:c,width:1.5,dash:'dot'},hoverinfo:'skip',showlegend:false});});
+ Plotly.react('single',traces,{margin:{l:55,r:10,t:10,b:45},xaxis:{title:{text:'transformer block'},dtick:1},
+  yaxis:{title:{text:'R2 on held-out crystals'}},legend:{font:{size:11}}},{responsive:true,displaylogo:false});
+}
+fill('frameMetric',B.frameMetrics.map(m=>[m,B.labels[m]||m]));
+function frame(){
+ const m=byId('frameMetric').value;
+ const traces=[['mean','mean patch token of the block','#4363d8'],['cls','CLS token after the block','#e6194b']].map(([p,n,c])=>(
+  {type:'scatter',mode:'lines+markers',name:n,x:B.blocks,y:B.blocks.map(b=>B.frame[p+b][m]),line:{color:c,width:2},marker:{size:7},
+   hovertemplate:'block %{x}: %{y:.3f}<extra>'+n+'</extra>'}));
+ Plotly.react('frame',traces,{margin:{l:55,r:10,t:10,b:45},xaxis:{title:{text:'transformer block'},dtick:1},
+  yaxis:{title:{text:B.labels[m]||m}},legend:{font:{size:11}}},{responsive:true,displaylogo:false});
+}
+function goals(){const patch=byId('level').value==='patch';
+ fill('goal',(patch?B.goals.concat(B.targets):B.frameMetrics).map(g=>[g,B.labels[g]||g]));}
+function all(){
+ const patch=byId('level').value==='patch',g=byId('goal').value;const table=patch?B.patch:B.frame;
+ const keys=Object.keys(table);const size=keys.map(k=>k.split('+').length);
+ const y=keys.map(k=>patch?value(table[k],g):table[k][g]);
+ const jitter=keys.map((k,i)=>size[i]+((i*0.6180339887)%1-0.5)*0.5);
+ const best={};keys.forEach((k,i)=>{if(!(size[i] in best)||y[i]>y[best[size[i]]])best[size[i]]=i;});
+ const sizes=Object.keys(best).map(Number).sort((a,b)=>a-b);
+ const traces=[{type:'scattergl',mode:'markers',name:'combinations',x:jitter,y:y,text:keys.map(k=>k.replace(/\+/g,' + ')),
+   marker:{size:5,color:'#9aa5b1',opacity:0.6},hovertemplate:'%{text}<br>%{y:.3f}<extra></extra>'},
+  {type:'scatter',mode:'lines+markers',name:'best of each size',x:sizes,y:sizes.map(s=>y[best[s]]),text:sizes.map(s=>keys[best[s]].replace(/\+/g,' + ')),
+   line:{color:'#e6194b',width:2},marker:{size:9,color:'#e6194b'},hovertemplate:'%{text}<br>%{y:.3f}<extra>best of size %{x}</extra>'}];
+ if(patch){const v=value(B.position,g);traces.push({type:'scatter',mode:'lines',name:'patch position only',x:[0.5,12.5],y:[v,v],
+   line:{color:'#3cb44b',dash:'dot'},hoverinfo:'skip'});}
+ Plotly.react('all',traces,{margin:{l:55,r:10,t:10,b:45},xaxis:{title:{text:patch?'number of blocks combined':'number of parts combined'},dtick:1},
+  yaxis:{title:{text:B.labels[g]||g}},legend:{font:{size:11}},hovermode:'closest'},{responsive:true,displaylogo:false});
+}
+byId('singleView').addEventListener('change',single);byId('frameMetric').addEventListener('change',frame);
+byId('level').addEventListener('change',()=>{goals();all();});byId('goal').addEventListener('change',all);
+single();frame();goals();all();
+</script></body></html>
